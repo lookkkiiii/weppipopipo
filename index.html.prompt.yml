@@ -1,2 +1,454 @@
-messages: []
-model: openai/gpt-4o
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kawaii Magic Shop: GOD TIER</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+
+    <style>
+        /* --- 1. SETTINGAN GLOBAL --- */
+        :root {
+            --primary: #FF9F68;
+            --accent: #FFD93D;
+            --pop: #FF6B6B;
+            --purple: #6C5CE7;
+            --bg-gradient: linear-gradient(135deg, #FFF8F0 0%, #FFF0F5 100%);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; cursor: none; /* Custom Cursor */ }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: var(--bg-gradient);
+            color: #444;
+            height: 100vh;
+            overflow: hidden;
+            display: flex; flex-direction: column;
+        }
+
+        h1, h2, h3 { font-family: 'Fredoka', sans-serif; }
+
+        /* --- 2. DEKORASI --- */
+        #emoji-rain { position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: 0.5; }
+        .emoji-drop { position: absolute; top: -50px; animation: fall linear infinite; }
+        @keyframes fall { to { transform: translateY(110vh) rotate(360deg); } }
+
+        /* Cursor */
+        .cursor-main { width: 20px; height: 20px; border: 2px solid var(--pop); border-radius: 50%; position: fixed; pointer-events: none; z-index: 9999; transform: translate(-50%, -50%); transition: 0.1s; }
+        .cursor-trail { width: 10px; height: 10px; background: var(--accent); border-radius: 50%; position: fixed; pointer-events: none; z-index: 9998; animation: trailFade 0.8s forwards; }
+        @keyframes trailFade { to { transform: scale(0); opacity: 0; } }
+
+        /* --- 3. NAVBAR --- */
+        nav { display: flex; justify-content: center; padding: 20px; z-index: 100; }
+        .nav-pill { background: rgba(255,255,255,0.7); backdrop-filter: blur(10px); padding: 10px 20px; border-radius: 50px; display: flex; gap: 15px; box-shadow: 0 5px 20px rgba(0,0,0,0.05); }
+        .nav-item { padding: 8px 25px; border-radius: 30px; cursor: pointer; font-weight: 600; color: #666; transition: 0.3s; }
+        .nav-item:hover, .nav-item.active { background: var(--pop); color: white; transform: scale(1.05); }
+
+        /* --- 4. LAYOUT --- */
+        .main-stage { flex: 1; position: relative; width: 100%; }
+        .page { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; opacity: 0; pointer-events: none; transition: 0.5s; padding: 20px; overflow-y: auto; transform: translateY(20px); }
+        .page.active { opacity: 1; pointer-events: all; transform: translateY(0); }
+
+        /* --- 5. GRID KATALOG (LEBAR & RAPAT) --- */
+        .catalog-container {
+            width: 95%; max-width: 1600px;
+            padding-bottom: 100px;
+        }
+        .grid-wrapper {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); /* Ukuran pas 5-6 kolom */
+            gap: 30px;
+            padding: 20px;
+        }
+
+        /* --- 6. THE ROTATING CARD (CARD NYA JUGA MUTAR) --- */
+        .card-container {
+            perspective: 1200px; /* Ruang 3D */
+            cursor: pointer;
+            position: relative;
+        }
+
+        /* Ini Kartu Putihnya */
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 15px;
+            position: relative;
+            transform-style: preserve-3d; /* Wajib biar bisa muter 3D */
+            transition: transform 1s cubic-bezier(0.4, 0, 0.2, 1); /* Durasi putaran */
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        /* HOVER TRIGGER: SPINNING */
+        .card-container:hover .card {
+            transform: rotateY(360deg); /* MUTER 360 DERAJAT SATU KOTAK */
+            box-shadow: 0 20px 50px rgba(255, 107, 107, 0.3);
+        }
+
+        /* GAMBAR DI DALAM (ZOOM) */
+        .img-wrap {
+            width: 100%; height: 200px;
+            border-radius: 15px;
+            overflow: hidden;
+            background: #f4f4f4;
+            margin-bottom: 15px;
+            transform: translateZ(20px); /* Efek pop-out dikit */
+        }
+        
+        .img-wrap img {
+            width: 100%; height: 100%; object-fit: cover;
+            transition: transform 1s;
+        }
+
+        /* Zoom Effect saat Hover container */
+        .card-container:hover img {
+            transform: scale(1.2); /* GAMBAR NGE-ZOOM */
+        }
+
+        /* --- 7. PARTIKEL RISING (PER) --- */
+        .particle {
+            position: absolute; bottom: 0; left: 50%;
+            width: 10px; height: 10px; border-radius: 50%;
+            background: var(--accent);
+            opacity: 0; pointer-events: none;
+            z-index: -1; /* Di belakang kartu */
+        }
+
+        /* Animasi Partikel Naik saat hover */
+        .card-container:hover .particle {
+            animation: rise 1s ease-out infinite;
+        }
+        
+        .p1 { left: 20%; animation-delay: 0.1s !important; background: var(--pop); }
+        .p2 { left: 50%; animation-delay: 0.3s !important; background: var(--accent); width: 15px; height: 15px; }
+        .p3 { left: 80%; animation-delay: 0.5s !important; background: var(--purple); }
+
+        @keyframes rise {
+            0% { transform: translateY(0) scale(0.5); opacity: 1; }
+            100% { transform: translateY(-200px) scale(1.5); opacity: 0; }
+        }
+
+        /* Text Styles */
+        .card-title { font-weight: 700; font-size: 1.1rem; text-align: center; color: #444; margin-bottom: 5px; transform: translateZ(10px); }
+        .card-price { font-weight: 600; text-align: center; color: var(--pop); transform: translateZ(10px); }
+
+        /* --- 8. BUTTON SULTAN --- */
+        .btn-sultan {
+            background: linear-gradient(45deg, #FF9F68, #FF6B6B, #fd79a8);
+            background-size: 200% 200%;
+            color: white; border: none; padding: 15px 40px; border-radius: 50px; font-weight: 700; font-size: 1.1rem;
+            box-shadow: 0 10px 30px rgba(255, 107, 107, 0.4);
+            animation: grad 3s infinite alternate; transition: 0.3s;
+        }
+        .btn-sultan:hover { transform: scale(1.1); box-shadow: 0 15px 40px rgba(255, 107, 107, 0.6); }
+        @keyframes grad { 0% { background-position: 0% 50%; } 100% { background-position: 100% 50%; } }
+
+        /* --- 9. MODAL --- */
+        .overlay { position: fixed; inset: 0; background: rgba(255,255,255,0.2); backdrop-filter: blur(15px); z-index: 2000; display: flex; justify-content: center; align-items: center; opacity: 0; pointer-events: none; transition: 0.3s; }
+        .overlay.active { opacity: 1; pointer-events: all; }
+        .modal-box { background: white; width: 90%; max-width: 450px; border-radius: 25px; padding: 15px; box-shadow: 0 30px 60px rgba(0,0,0,0.2); transform: scale(0.8); transition: 0.3s; position: relative; }
+        .overlay.active .modal-box { transform: scale(1); }
+
+    </style>
+</head>
+<body>
+
+    <div id="emoji-rain"></div>
+    <div class="cursor-main" id="cursor"></div>
+
+    <nav>
+        <div class="nav-pill">
+            <div class="nav-item active" onclick="go('home')">Home</div>
+            <div class="nav-item" onclick="go('catalog')">Katalog</div>
+            <div class="nav-item" onclick="go('socials')">Sosmed</div>
+        </div>
+    </nav>
+
+    <div class="main-stage">
+        
+        <div id="home" class="page active" style="justify-content: center;">
+            <div style="font-size: 5rem; animation: bounce 2s infinite;"><img src="pipoatc\pipopipologo.jpg" width="150px" height="150px" style="border-radius: 40%;"></div>
+            <h1 style="font-size: 3.5rem; background: -webkit-linear-gradient(45deg, #FF9F68, #FF6B6B); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Pipo Pipo</h1><br>
+            <p style="font-size: 1.2rem; color: #888; margin-bottom: 30px;">Lucunya, Pipo Pipo selalu dibawa !</p>
+            <button class="btn-sultan" onclick="go('catalog')"> Masuk dan Lihat ! <i class="fa-solid fa-star"></i></button>
+        </div>
+        
+<!--- Batas antara lempeng dan lempeng hehehehehe -->
+
+        <div id="catalog" class="page">
+            <h2 style="font-size: 2.5rem; color: var(--pop); margin-bottom: 20px;">Koleksi Ganci, Bucket Bunga & Handmade PipoPipo</h2>
+            
+            <div class="catalog-container">
+                <div class="grid-wrapper">
+
+                    <div class="card-container" onclick="openModal('Ganci Permen', 'Rp 5.000', 'Seperti permen lolipop.', 'pipoatc/pipoganci/1.1.png')">
+                        <div class="particle p1"></div><div class="particle p2"></div><div class="particle p3"></div>
+                        
+                        <div class="card">
+                            <div class="img-wrap">
+                                <img src="pipoatc\pipoganci\1.1.png" alt="Produk">
+                            </div>
+                            <div class="card-title">Ganci Permen</div>
+                            <div class="card-price">Rp 5.000</div>
+                        </div>
+                    </div>
+
+                    <div class="card-container" onclick="openModal('Ganci Bunga Lily', 'Rp 5.000', 'Bunga Lily yang indah dengan warna yang lucu.', 'pipoatc/pipoganci/1.2.png')">
+                        <div class="particle p1"></div><div class="particle p2"></div><div class="particle p3"></div>
+                        
+                        <div class="card">
+                            <div class="img-wrap">
+                                <img src="pipoatc\pipoganci\1.2.png" alt="Produk">
+                            </div>
+                            <div class="card-title">Ganci Bunga Lily</div>
+                            <div class="card-price">Rp 8.000</div>
+                        </div>
+                    </div>
+
+                    <div class="card-container" onclick="openModal('Ganci Bunga Matahari', 'Rp 8.000', 'Bunga Matahari yang lucu.', 'pipoatc/pipoganci/1.3.png')">
+                        <div class="particle p1"></div><div class="particle p2"></div><div class="particle p3"></div>
+                        <div class="card">
+                            <div class="img-wrap">
+                                <img src="pipoatc\pipoganci\1.3.png" alt="Produk">
+                            </div>
+                            <div class="card-title">Ganci Bunga Matahari</div>
+                            <div class="card-price">Rp 8.000</div>
+                        </div>
+                    </div>
+
+                    <div class="card-container" onclick="openModal('Ganci Ubur - Ubur', 'Rp 8.000', 'Ganci yang sangat unik dan menggemaskan.', 'pipoatc/pipoganci/1.4.png')">
+                        <div class="particle p1"></div><div class="particle p2"></div><div class="particle p3"></div>
+                        <div class="card">
+                            <div class="img-wrap">
+                                <img src="pipoatc\pipoganci\1.4.png" alt="Produk">
+                            </div>
+                            <div class="card-title">Ganci Ubur - Ubur</div>
+                            <div class="card-price">Rp 8.000</div>
+                        </div>
+                    </div>
+
+                    <div class="card-container" onclick="openModal('Ganci Pita', 'Rp 5.000', 'Ganci Pita lucu mirip cap rambut.', 'pipoatc/pipoganci/1.5.png')">
+                        <div class="particle p1"></div><div class="particle p2"></div><div class="particle p3"></div>
+                        <div class="card">
+                            <div class="img-wrap">
+                                <img src="pipoatc\pipoganci\1.5.png" alt="Produk">
+                            </div>
+                            <div class="card-title">Ganci Pita</div>
+                            <div class="card-price">Rp 8.000</div>
+                        </div>
+                    </div>
+
+                    <div class="card-container" onclick="openModal('Ganci Matahari Mini', 'Rp 5.000', 'Versi mini dan imut dari Bunga Matahari.', 'pipoatc/pipoganci/1.6.png')">
+                        <div class="particle p1"></div><div class="particle p2"></div><div class="particle p3"></div>
+                        <div class="card">
+                            <div class="img-wrap">
+                                <img src="pipoatc\pipoganci\1.6.png" alt="Produk">
+                            </div>
+                            <div class="card-title">Ganci Matahari Mini</div>
+                            <div class="card-price">Rp 8.000</div>
+                        </div>
+                    </div>
+
+                    <div class="card-container" onclick="openModal('Ganci Kaki Kucing', '8.000', 'Ganci Kaki Kucing yang sangat menggemaskan.', 'pipoatc/pipoganci/1.7.png')">
+                        <div class="particle p1"></div><div class="particle p2"></div><div class="particle p3"></div>
+                        <div class="card">
+                            <div class="img-wrap">
+                                <img src="pipoatc\pipoganci\1.7.png" alt="Produk">
+                            </div>
+                            <div class="card-title">Ganci Kaki Kucing</div>
+                            <div class="card-price">Rp 8.000</div>
+                        </div>
+                    </div>
+
+                    <!-- Ini batas nya -->
+
+                    <div class="card-container" onclick="openModal('Bucket Bunga Mawar', 'Rp 18.000', 'Bunga Mawar yang indah, cocok untuk hadiah dan hiasan.', 'pipoatc/pipobunga/2.1.png')">
+                        <div class="particle p1"></div><div class="particle p2"></div><div class="particle p3"></div>
+                        
+                        <div class="card">
+                            <div class="img-wrap">
+                                <img src="pipoatc\pipobunga\2.1.png" alt="Produk">
+                            </div>
+                            <div class="card-title">Bucket Bunga Mawar</div>
+                            <div class="card-price">Rp 18.000</div>
+                        </div>
+                    </div>
+
+                    <div class="card-container" onclick="openModal('Bucket Bunga Matahari', 'Rp 18.000', 'Bunga Matahari yang indah, cocok untuk hadiah dan hiasan.', 'pipoatc/pipobunga/2.2.png')">
+                        <div class="particle p1"></div><div class="particle p2"></div><div class="particle p3"></div>
+                        
+                        <div class="card">
+                            <div class="img-wrap">
+                                <img src="pipoatc\pipobunga\2.2.png" alt="Produk">
+                            </div>
+                            <div class="card-title">Bucket Bunga Matahari</div>
+                            <div class="card-price">Rp 18.000</div>
+                        </div>
+                    </div>
+
+                    <div class="card-container" onclick="openModal('Bucket Bunga Tulip', 'Rp 18.000', 'Bunga Tulip yang indah, cocok untuk hadiah dan hiasan.', 'pipoatc/pipobunga/2.3.png')">
+                        <div class="particle p1"></div><div class="particle p2"></div><div class="particle p3"></div>
+                        
+                        <div class="card">
+                            <div class="img-wrap">
+                                <img src="pipoatc\pipobunga\2.3.png" alt="Produk">
+                            </div>
+                            <div class="card-title">Bucket Bunga Tulip</div>
+                            <div class="card-price">Rp 18.000</div>
+                        </div>
+                    </div>
+
+                    <div class="card-container" onclick="openModal('Bucket Bunga Tulip Campuran', 'Rp 18.000', 'Mix Bucket Bunga yang indah dengan Tulip dan Anggrek, cocok untuk hadiah dan hiasan.', 'pipoatc/pipobunga/2.4.png')">
+                        <div class="particle p1"></div><div class="particle p2"></div><div class="particle p3"></div>
+                        
+                        <div class="card">
+                            <div class="img-wrap">
+                                <img src="pipoatc\pipobunga\2.4.png" alt="Produk">
+                            </div>
+                            <div class="card-title">Bucket Tulip Mix</div>
+                            <div class="card-price">Rp 18.000</div>
+                        </div>
+                    </div>
+
+                    <div class="card-container" onclick="openModal('Bucket Bunga Mawar Oranye', 'Rp 18.000', 'Bunga Mawar yang indah dengan warna oranye yang cerah, cocok untuk hadiah dan hiasan.', 'pipoatc/pipobunga/2.5.png')">
+                        <div class="particle p1"></div><div class="particle p2"></div><div class="particle p3"></div>
+                        
+                        <div class="card">
+                            <div class="img-wrap">
+                                <img src="pipoatc\pipobunga\2.5.png" alt="Produk">
+                            </div>
+                            <div class="card-title">Bucket Bunga Mawar Oranye</div>
+                            <div class="card-price">Rp 18.000</div>
+                        </div>
+                    </div>
+
+                    <div class="card-container" onclick="openModal('Hiasan Bunga Daisy Mini', 'Rp 8.000', 'Bunga Daisy Mini yang menggemaskan, cocok untuk hadiah dan hiasan.', 'pipoatc/pipobunga/2.6.png')">
+                        <div class="particle p1"></div><div class="particle p2"></div><div class="particle p3"></div>
+                        
+                        <div class="card">
+                            <div class="img-wrap">
+                                <img src="pipoatc\pipobunga\2.6.png" alt="Produk">
+                            </div>
+                            <div class="card-title">Hiasan Bunga Daisy Mini</div>
+                            <div class="card-price">Rp 18.000</div>
+                        </div>
+                    </div>
+
+                    <div class="card-container" onclick="openModal('Bucket Bunga Mawar', 'Rp 18.000', 'Bunga mawar yang indah, cocok untuk hadiah dan hiasan.', 'pipoatc/pipobunga/2.1.png')">
+                        <div class="particle p1"></div><div class="particle p2"></div><div class="particle p3"></div>
+                        
+                        <div class="card">
+                            <div class="img-wrap">
+                                <img src="pipoatc\pipobunga\2.1.png" alt="Produk">
+                            </div>
+                            <div class="card-title">Bucket Bunga Mawar</div>
+                            <div class="card-price">Rp 18.000</div>
+                        </div>
+                    </div>
+
+                    <div class="card-container" onclick="openModal('Bucket Bunga Mawar', 'Rp 18.000', 'Bunga mawar yang indah, cocok untuk hadiah dan hiasan.', 'pipoatc/pipobunga/2.1.png')">
+                        <div class="particle p1"></div><div class="particle p2"></div><div class="particle p3"></div>
+                        
+                        <div class="card">
+                            <div class="img-wrap">
+                                <img src="pipoatc\pipobunga\2.1.png" alt="Produk">
+                            </div>
+                            <div class="card-title">Bucket Bunga Mawar</div>
+                            <div class="card-price">Rp 18.000</div>
+                        </div>
+                    </div>
+
+                    <div class="card-container" onclick="openModal('Bucket Bunga Mawar', 'Rp 18.000', 'Bunga mawar yang indah, cocok untuk hadiah dan hiasan.', 'pipoatc/pipobunga/2.1.png')">
+                        <div class="particle p1"></div><div class="particle p2"></div><div class="particle p3"></div>
+                        
+                        <div class="card">
+                            <div class="img-wrap">
+                                <img src="pipoatc\pipobunga\2.1.png" alt="Produk">
+                            </div>
+                            <div class="card-title">Bucket Bunga Mawar</div>
+                            <div class="card-price">Rp 18.000</div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+<!--- Batas antara lempeng dan lempeng hehehehehe -->
+
+        <div id="socials" class="page">
+            <h2 style="font-size: 2rem; color: var(--purple); margin-bottom: 20px;">Hubungi Kami</h2>
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap:20px; width:90%; max-width:800px;">
+                <a href="https://www.instagram.com/pipopipo025?igsh=cXU2MGYwMDBlZmxx" style="background:white; padding:20px; border-radius:20px; display:flex; gap:15px; align-items:center; text-decoration:none; color:#555; box-shadow:0 5px 15px rgba(0,0,0,0.05); transition:0.3s;" onmouseenter="this.style.transform='scale(1.05)'" onmouseleave="this.style.transform='scale(1)'">
+                    <i class="fa-brands fa-instagram" style="font-size:2rem; color:#E1306C;"></i>
+                    <div><h3>Instagram</h3><p>Lihat Akun</p></div>
+                </a>
+                <a href="#" style="background:white; padding:20px; border-radius:20px; display:flex; gap:15px; align-items:center; text-decoration:none; color:#555; box-shadow:0 5px 15px rgba(0,0,0,0.05); transition:0.3s;" onmouseenter="this.style.transform='scale(1.05)'" onmouseleave="this.style.transform='scale(1)'">
+                    <i class="fa-brands fa-whatsapp" style="font-size:2rem; color:#25D366;"></i>
+                    <div><h3>WhatsApp</h3><p>Order Cepat</p></div>
+                </a>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="overlay" id="modal" onclick="closeModal(event)">
+        <div class="modal-box">
+            <button onclick="forceClose()" style="position:absolute; top:10px; right:15px; border:none; background:none; font-size:1.5rem; color:#aaa;">&times;</button>
+            <div style="width:100%; height:250px; background:#eee; border-radius:15px; overflow:hidden; margin-bottom:15px;">
+                <img id="m-img" src="" style="width:100%; height:100%; object-fit:cover;">
+            </div>
+            <h2 id="m-title" style="color:#333; margin-bottom:5px;">Title</h2>
+            <h3 id="m-price" style="color:var(--pop); margin-bottom:10px;">Rp 0</h3>
+            <p id="m-desc" style="color:#666;">Desc</p>
+        </div>
+    </div>
+
+    <script>
+        // SPA
+        function go(id) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            const navs = document.querySelectorAll('.nav-item');
+            if(id=='home') navs[0].classList.add('active');
+            if(id=='catalog') navs[1].classList.add('active');
+            if(id=='socials') navs[2].classList.add('active');
+        }
+
+        // Modal
+        const modal = document.getElementById('modal');
+        const mImg = document.getElementById('m-img');
+        const mTitle = document.getElementById('m-title');
+        const mPrice = document.getElementById('m-price');
+        const mDesc = document.getElementById('m-desc');
+
+        function openModal(title, price, desc, img) {
+            mTitle.innerText = title; mPrice.innerText = price; mDesc.innerText = desc; mImg.src = img;
+            modal.classList.add('active');
+        }
+        function closeModal(e) { if(e.target===modal) modal.classList.remove('active'); }
+        function forceClose() { modal.classList.remove('active'); }
+
+        // Cursor & Emoji Rain
+        const cursor = document.getElementById('cursor');
+        document.addEventListener('mousemove', e => {
+            cursor.style.left=e.clientX+'px'; cursor.style.top=e.clientY+'px';
+            const t = document.createElement('div'); t.classList.add('cursor-trail');
+            t.style.left=e.clientX+'px'; t.style.top=e.clientY+'px';
+            document.body.appendChild(t); setTimeout(()=>t.remove(),700);
+        });
+        const emojis = ['🌸','✨','🍭','🎀'];
+        setInterval(()=>{
+            const e = document.createElement('div'); e.classList.add('emoji-drop');
+            e.innerText=emojis[Math.floor(Math.random()*emojis.length)];
+            e.style.left=Math.random()*100+'vw'; e.style.animationDuration=(Math.random()*3+3)+'s';
+            e.style.fontSize=(Math.random()+0.5)+'rem';
+            document.getElementById('emoji-rain').appendChild(e); setTimeout(()=>e.remove(),6000);
+        },400);
+    </script>
+</body>
+</html>
